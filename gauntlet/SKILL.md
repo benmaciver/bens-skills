@@ -57,7 +57,7 @@ Pass each subagent sparse context pointers only: the fixed point, its assigned f
 
 Each **implementer subagent**:
 - confirms its worktree is based on the current branch tip before starting, and resets onto it if not;
-- calls the Skill tool with `tdd` and `small-diff` (or reads `~/.gemini/config/skills/tdd/SKILL.md` and `~/.gemini/config/skills/small-diff/SKILL.md`) and follows them for every new test and edit;
+- calls the Skill tool with `tdd` and `small-diff` (or reads their `SKILL.md`) and follows them for every new test and edit;
 - kills assigned `test-gap` survivors by adding behavioral tests at public seams, and resolves assigned `CRAP > 30` functions by adding branch tests or simplifying the diff-touched function—strictly within diff scope;
 - merges the current branch tip into its own branch and confirms the test command is green before reporting done.
 
