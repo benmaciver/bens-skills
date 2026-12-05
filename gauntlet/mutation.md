@@ -7,6 +7,7 @@ Mutate **only** the lines and hunks added or modified in the diff. Code outside 
 Check if the repo or environment has a mutation runner that accepts diff or line-range targeting:
 
 - **Rust:** `cargo mutants --in-diff <patch-file>`
+- **.NET:** `dotnet stryker --since:<fixed-point>` (or `--mutate` for changed files)
 - **JS/TS:** `npx stryker run --mutate "<file>:<startLine>-<endLine>,..."`
 - **Python:** `mutmut` (configure `paths_to_mutate` to changed files; filter/discard mutants outside diff line ranges)
 - **Go:** `gremlins` / `go-mutesting` (target changed packages; filter results to diff line ranges)
@@ -14,16 +15,17 @@ Check if the repo or environment has a mutation runner that accepts diff or line
 
 Run the tool against the relevant test suite and collect every mutant on the diff lines.
 
-## 2. Worktree-sharded fallback (no mutation tool installed or no diff-scoped support)
+## 2. Worktree-sharded fallback (only if install fails and user approves)
 
-When no mutation tool is installed or none supports diff/line-range targeting, shard the changed files/hunks across **background subagents**, each in its own **isolated git worktree** (`branch` or `share` workspace) so the main working tree stays clean:
+When no diff-scoped mutation tool is available, installation failed, and the user chose the fallback script in Step 2, shard changed files/hunks across at most `max(1, nproc / 2)` **background subagents**, each in its own **isolated git worktree** (`branch` or `share` workspace) so the main working tree stays clean:
 
-1. Generate concrete, deterministic mutants strictly on the diff's executable lines:
+1. **Pinned operator set (deterministic, fixed across rounds):** generate mutants strictly on the diff's executable lines using **only** these four operator classes—never add ad-hoc operators or expand scope across rounds:
    - **Conditionals:** negate (`==` ↔ `!=`, `if cond` ↔ `if !cond`), flip `&&` ↔ `||`
    - **Boundaries:** `<` ↔ `<=`, `>` ↔ `>=`, `+ 1` ↔ `- 1`
    - **Arithmetic / values:** `+` ↔ `-`, `*` ↔ `/`, `true` ↔ `false`
    - **Returns / calls:** early-return constant/null, drop non-void side-effect statement
-2. Each background subagent applies one mutant at a time in its isolated worktree, runs the **smallest relevant test command**, records `killed` | `survived` | `timeout` | `compile-error`, and reverts the edit before the next mutant.
+2. Each background subagent applies one mutant at a time in its isolated worktree, runs the **smallest relevant test command** with concurrency capped to avoid CPU contention and hangs (pass `-m:1`, and for .NET `dotnet test` pass `-m:1 --blame-hang-timeout 15s /nr:false`), records `killed` | `survived` | `timeout` | `compile-error`, and reverts the edit before the next mutant.
+3. **Live progress reporting:** Before launching shards, the mutation analyst creates one shared progress file path in its scratch directory (e.g., `<scratch>/progress.json`) and passes it to every shard runner. After each mutant (or batch), each shard runner atomically updates that single progress file (e.g., writing per-shard state or merging under a lock and atomically `mv`-ing a temp file) with `completed/total`, `killed`, `survived`, `timeout`, and elapsed time.
 
 ## 3. Triage every survivor
 

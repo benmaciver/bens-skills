@@ -17,12 +17,10 @@ Verdict per function:
 ## Procedure
 
 1. **Identify diff-touched functions.** Intersect the diff's `+<start>,<count>` line ranges (plus untracked files) with function/method definitions in the changed files.
-2. **Measure coverage deterministically.** Run the repo's test suite with coverage enabled, scoped to the tests covering the changed modules:
-   - Installed coverage runners: `pytest --cov=... --cov-report=json`, `vitest run --coverage`, `jest --coverage`, `go test -coverprofile=...`, `cargo llvm-cov --json`.
-   - **No coverage package installed:** use the runtime's built-in coverage/tracing (`NODE_V8_COVERAGE=<dir>` for Node, `python3 -m trace --count` or `sys.settrace` for Python).
-   - If the runtime has no built-in coverage or instrumentation fails, record `cov = unknown` (never guess a number) and evaluate risk from complexity + unexecuted/untested diff branches directly.
-3. **Measure complexity deterministically.** Run an available complexity tool on the changed files only (`radon cc -j`, `gocyclo`, `eslint` complexity rule, `lizard`).
-   - **No complexity tool installed:** run a small deterministic script (e.g. `python3` `ast` for Python, or a lexer/branch-counter script for JS/TS/Go/Rust/JVM/C-like syntax) on the diff-touched functions to count `1 + decision points` (`if`, `elif`/`else if`, `for`, `while`, `case`, `catch`, `&&`, `||`, `?:`).
+2. **Measure coverage deterministically.** Run the repo's installed coverage runner, scoped to the tests covering the changed modules (`dotnet test --collect:"XPlat Code Coverage"`, `pytest --cov=... --cov-report=json`, `vitest run --coverage`, `jest --coverage`, `go test -coverprofile=...`, `cargo llvm-cov --json`).
+   - **Fallback script (only if install fails and user approves):** use the runtime's built-in coverage/tracing (`NODE_V8_COVERAGE=<dir>` for Node, `python3 -m trace --count` or `sys.settrace` for Python). If the runtime has no built-in coverage or instrumentation fails, record `cov = unknown` (never guess a number) and evaluate risk from complexity + unexecuted/untested diff branches directly.
+3. **Measure complexity deterministically.** Run the installed complexity tool on the changed files only (`radon cc -j`, `gocyclo`, `eslint` complexity rule, `lizard`).
+   - **Fallback script (only if install fails and user approves):** run a small deterministic script (e.g. `python3` `ast` for Python, or a lexer/branch-counter script for JS/TS/Go/Rust/JVM/C-like syntax) on the diff-touched functions to count `1 + decision points` (`if`, `elif`/`else if`, `for`, `while`, `case`, `catch`, `&&`, `||`, `?:`).
 4. **Compute CRAP deterministically.** Run a short inline calculation (e.g., `python3 -c ...`) over the measured `(comp, cov)` pairs so arithmetic is exact.
 
 ## Output format

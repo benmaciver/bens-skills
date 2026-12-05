@@ -16,6 +16,7 @@ Make the **tightest** change that satisfies the requirement while preserving cod
 ## Quality in touched scope
 
 - **Express intent.** Use domain names, question-style booleans (`isValid`, `shouldRetry`), and small single-purpose functions; split when abstraction levels mix.
+- **Keep files small.** Split source files along cohesive boundaries before they pass ~300–400 lines; never keep piling logic into an oversized file.
 - **Respect layer boundaries.** Keep entry points thin (parse, validate, map), business rules in domain or application layers, and transport or persistence shapes at edges.
 - **Explicit dependencies.** Pass dependencies via constructors or parameters and keep runtime state explicit.
 - **Fail fast at boundaries.** Validate invalid input early with actionable errors, domain-specific error types when failure classes differ, and structured context in logs (omitting secrets and PII).
