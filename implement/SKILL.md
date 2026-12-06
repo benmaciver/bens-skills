@@ -15,3 +15,10 @@ Run typechecking regularly, single test files regularly, and the full test suite
 Once done, commit your work to the current branch.
 
 Then spawn a fresh subagent to run the `code-review` skill on the current branch. Fix all issues raised by the code review in a single fresh **implementer subagent**, and commit any fixes on top.
+
+## Completion criterion
+
+`/implement` is complete—and ready for any follow-up task—only when all three conditions hold:
+- `code-review` reports zero hard violations on the current branch.
+- All remediation fixes are committed to the current branch.
+- The full test suite passes on the final committed state.

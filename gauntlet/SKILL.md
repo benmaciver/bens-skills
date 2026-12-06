@@ -51,7 +51,7 @@ Launch subagents concurrently with fresh context windows for each active axis (s
 Present active axis reports side by side under `## CRAP` and `## Mutation` without merging or reranking them (mark any terminated axis as `terminated by user`).
 
 End with a **Verdict** block:
-- **CRAP:** pass / fix / must fix / terminated by user (counts by [`crap.md`](crap.md) threshold: `> 50` remediation gate, `> 30` must fix, `(15, 30]` fix; plus worst offending function).
+- **CRAP:** pass / fix / must fix / terminated by user (counts of `Must Fix` and `Fix` per [`crap.md`](crap.md); plus worst offending function).
 - **Mutation:** pass / fail / terminated by user (killed / total non-equivalent mutants, mutation score %, and list of `test-gap` survivors with `file:line`).
 - **Scope check:** confirm zero untouched functions or lines were scored or mutated.
 
