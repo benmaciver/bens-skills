@@ -23,15 +23,15 @@ Run the tool against the relevant test suite and collect every mutant on the dif
 
 ## 2. Worktree-sharded fallback (only if install fails and user approves)
 
-When no diff-scoped mutation tool is available, installation failed, and the user chose the fallback script in Step 2, shard changed files/hunks across at most `max(1, nproc / 2)` **background subagents**, each in its own **isolated git worktree** (`branch` or `share` workspace) so the main working tree stays clean:
+When no diff-scoped mutation tool is available, installation failed, and the user chose the fallback script in Step 2, shard changed files/hunks across at most half of available CPU cores (minimum 1) **background subagents**, each in its own **isolated git worktree** (using the harness's isolated worktree option if available, or `git worktree add`, syncing any uncommitted or untracked changes first) so the main working tree stays clean:
 
-1. **Pinned operator set (deterministic, fixed across rounds):** generate mutants strictly on the diff's executable lines using **only** these four operator classes—never add ad-hoc operators or expand scope across rounds:
+1. **Pinned operator set (deterministic, fixed across rounds):** generate mutants strictly on the diff's executable lines using **only** these four operator classes, fixed across rounds:
    - **Conditionals:** negate (`==` ↔ `!=`, `if cond` ↔ `if !cond`), flip `&&` ↔ `||`
    - **Boundaries:** `<` ↔ `<=`, `>` ↔ `>=`, `+ 1` ↔ `- 1`
    - **Arithmetic / values:** `+` ↔ `-`, `*` ↔ `/`, `true` ↔ `false`
    - **Returns / calls:** early-return constant/null, drop non-void side-effect statement
-2. Each background subagent applies one mutant at a time in its isolated worktree, runs the **smallest relevant test command** with concurrency capped to avoid CPU contention and hangs (pass `-m:1`, and for .NET `dotnet test` pass `-m:1 --blame-hang-timeout 15s /nr:false`), records `killed` | `survived` | `timeout` | `compile-error`, and reverts the edit before the next mutant.
-3. **Live progress reporting:** Before launching shards, the mutation analyst creates one shared progress file path in its scratch directory (e.g., `<scratch>/progress.json`) and passes it to every shard runner. After each mutant (or batch), each shard runner atomically updates that single progress file (e.g., writing per-shard state or merging under a lock and atomically `mv`-ing a temp file) with `completed/total`, `killed`, `survived`, `timeout`, and elapsed time.
+2. Each background subagent applies one mutant at a time in its isolated worktree, runs the **smallest relevant test command** with concurrency capped to avoid CPU contention and hangs (cap worker/build concurrency for the stack; for .NET `dotnet test` pass `-m:1 --blame-hang-timeout 15s /nr:false`), records `killed` | `survived` | `timeout` | `compile-error`, and reverts the edit before the next mutant.
+3. **Live progress reporting:** Before launching shards, the mutation analyst creates one shared progress file path in a temporary or scratch directory (e.g., `/tmp/gauntlet-progress-<id>.json` or `<scratch>/progress.json`) and passes it to every shard runner. After each mutant (or batch), each shard runner atomically updates that single progress file (e.g., writing per-shard state or merging under a lock and atomically replacing the file from a temp file) with `completed/total`, `killed`, `survived`, `timeout`, and elapsed time.
 
 ## 3. Triage every survivor
 
@@ -45,7 +45,9 @@ Compute **mutation score** over non-equivalent mutants:
 
 $$\text{Score} = \frac{\text{killed}}{\text{killed} + \text{survived}_{\text{test-gap}}}$$
 
-Return:
-1. Summary counts: `total`, `killed`, `survived (test-gap)`, `survived (equivalent)`, `timeout`, `mutation score %`.
-2. Table of **every `test-gap` survivor**: `file:line`, original → mutated, and what test assertion would kill it.
-3. Brief list of `equivalent` mutants (one line each).
+Pipe triaged mutant JSONL (`file`, `line`, `original`, `mutated`, `status`, plus `triage` for `survived` and optional `note`) into [`scripts/compute_mutation_score.py`](scripts/compute_mutation_score.py) (where `<skill-dir>` is the directory containing this file; if Python 3.7+ is missing, install it with user approval or compute the score deterministically using the repo's installed runtime) to filter out-of-diff mutants and print the deterministic report:
+
+```bash
+python3 <skill-dir>/scripts/compute_mutation_score.py \
+  [--diff <diff-u0.patch>] [--untracked <files...>] < mutants.jsonl
+```
