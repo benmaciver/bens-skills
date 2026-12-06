@@ -7,13 +7,19 @@ Mutate **only** the lines and hunks added or modified in the diff. Code outside 
 Check if the repo or environment has a mutation runner that accepts diff or line-range targeting:
 
 - **Rust:** `cargo mutants --in-diff <patch-file>`
-- **.NET:** `dotnet stryker --since:<fixed-point>` (or `--mutate` for changed files)
+- **.NET:** `dotnet stryker --since:<committish>` (or `-m "<glob>{<start>..<end>}"` for exact text spans; see `.NET` diff scoping below)
 - **JS/TS:** `npx stryker run --mutate "<file>:<startLine>-<endLine>,..."`
 - **Python:** `mutmut` (configure `paths_to_mutate` to changed files; filter/discard mutants outside diff line ranges)
 - **Go:** `gremlins` / `go-mutesting` (target changed packages; filter results to diff line ranges)
 - **JVM:** `pitest` (`targetClasses` scoped to changed classes; filter to diff lines)
 
 Run the tool against the relevant test suite and collect every mutant on the diff lines.
+
+### `.NET` (`dotnet stryker`) diff scoping
+
+1. **Resolve `--since` refs:** When `dotnet stryker --since:<fixed-point>` fails with a missing branch/tag/commit error, resolve `<fixed-point>` to a branch or tag ref (e.g., `git describe --tags --exact-match <fixed-point>` or the merge-base branch ref) and re-run `--since:<resolved-ref>`.
+2. **Span-scope `-m`:** When `--since` remains unavailable, filter with Stryker.NET's `{<start>..<end>}` text-span syntax (`-m "**/File.cs{<start>..<end>}"`) rather than whole-file globs (`file.cs:10-20` is unsupported).
+3. **Mutant-count sanity check:** Before executing whole-file `-m` targets, check the diff-to-file size ratio and Stryker's initial mutant-creation count. When whole-file `-m` would generate >3× the diff's executable lines (or >100 out-of-diff mutants), stop and narrow to `--since:<resolved-ref>`, `{<start>..<end>}` spans, or the worktree-sharded fallback on diff lines only.
 
 ## 2. Worktree-sharded fallback (only if install fails and user approves)
 
