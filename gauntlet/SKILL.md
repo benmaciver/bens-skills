@@ -51,25 +51,25 @@ Launch subagents concurrently with fresh context windows for each active axis (s
 Present active axis reports side by side under `## CRAP` and `## Mutation` without merging or reranking them (mark any terminated axis as `terminated by user`).
 
 End with a **Verdict** block:
-- **CRAP:** pass / warn / fail / terminated by user (count of functions > 30, count 15–30, worst offending function).
+- **CRAP:** pass / fix / must fix / terminated by user (counts by [`crap.md`](crap.md) threshold: `> 50` remediation gate, `> 30` must fix, `(15, 30]` fix; plus worst offending function).
 - **Mutation:** pass / fail / terminated by user (killed / total non-equivalent mutants, mutation score %, and list of `test-gap` survivors with `file:line`).
 - **Scope check:** confirm zero untouched functions or lines were scored or mutated.
 
-**Done when:** active sections and the Verdict block are reported with exact observed numbers and `file:line` citations. If every active axis is green (CRAP has zero functions `> 30` and Mutation has zero `test-gap` survivors), Gauntlet is **green**—stop here.
+**Done when:** active sections and the Verdict block are reported with exact observed numbers and `file:line` citations. If every active axis is green (CRAP has zero functions above the remediation gate in [`crap.md`](crap.md) and Mutation has zero `test-gap` survivors), Gauntlet is **green**—stop here.
 
 ### 5. Spawn implementer subagents to resolve failures
 
-When CRAP reports functions `> 30` or Mutation reports `test-gap` survivors, shard independent issues (by changed file/module, or by axis when disjoint) across fresh **implementer subagents** running in the **background**, each in its own **worktree** on its own branch based on the current branch tip.
+When CRAP reports functions above the remediation gate or Mutation reports `test-gap` survivors, shard independent issues (by changed file/module, or by axis when disjoint) across fresh **implementer subagents** running in the **background**, each in its own **worktree** on its own branch based on the current branch tip.
 
-Pass each subagent sparse context pointers only: the fixed point, its assigned failing CRAP entries and/or `test-gap` survivors (`file:line`, original → mutated), and the test command.
+Pass each subagent sparse context pointers only: the fixed point, its assigned CRAP remediation entries and/or `test-gap` survivors (`file:line`, original → mutated), and the test command.
 
 Each **implementer subagent**:
 - confirms its worktree is based on the current branch tip before starting, and resets onto it if not;
 - calls the Skill tool with `tdd` and `small-diff` (or reads their `SKILL.md`) and follows them for every new test and edit;
-- kills assigned `test-gap` survivors by adding behavioral tests at public seams, and resolves assigned `CRAP > 30` functions by adding branch tests or simplifying the diff-touched function—strictly within diff scope;
+- kills assigned `test-gap` survivors by adding behavioral tests at public seams, and resolves assigned CRAP remediation entries by adding branch tests or simplifying the diff-touched function—strictly within diff scope;
 - merges the current branch tip into its own branch and confirms the test command is green before reporting done.
 
-**Done when:** every assigned CRAP failure and `test-gap` survivor has a completed implementer branch.
+**Done when:** every assigned CRAP remediation entry and `test-gap` survivor has a completed implementer branch.
 
 ### 6. Merge and clean up worktrees
 
@@ -81,4 +81,4 @@ As each **implementer subagent** completes, merge its branch into the current br
 
 Re-run CRAP and Mutation (Step 3) strictly on the remediated functions and `test-gap` mutants, confirm the test command is green, and output the updated **Verdict**.
 
-**Done when:** CRAP reports zero functions `> 30`, Mutation reports zero `test-gap` survivors, and the test suite passes.
+**Done when:** CRAP reports zero functions above the remediation gate, Mutation reports zero `test-gap` survivors, and the test suite passes.

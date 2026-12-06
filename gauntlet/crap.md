@@ -11,8 +11,8 @@ $$\text{CRAP}(m) = \text{comp}(m)^2 \times (1 - \text{cov}(m))^3 + \text{comp}(m
 
 Verdict per function:
 - **Pass:** $\text{CRAP} \le 15$
-- **Warn:** $15 < \text{CRAP} \le 30$
-- **Fail:** $\text{CRAP} > 30$
+- **Fix:** $15 < \text{CRAP} \le 30$
+- **Must Fix:** $\text{CRAP} > 30$ (severe risk; **remediation gate** triggers refactor when $\text{CRAP} > 50$)
 
 ## Procedure
 
